@@ -116,10 +116,10 @@ export default function AttendancePage() {
     return staffList.map((s) => {
       const rec = (s.attendance || []).find((a) => a.date === filterDate);
       const rawStatus = rec?.status || (rec ? 'Present' : 'No record');
-      const status =
-        rec?.checkIn && rawStatus === 'Present' && isLateCheckIn(rec.checkIn, s.shift, s.shiftSchedule, filterDate)
-          ? 'Late'
-          : rawStatus;
+      const status = rawStatus === 'Late' ? 'Present' : rawStatus;
+      const isLate =
+        rawStatus === 'Late' ||
+        (!!rec?.checkIn && rawStatus === 'Present' && isLateCheckIn(rec.checkIn, s.shift, s.shiftSchedule, filterDate));
       return {
         id: s.id,
         name: s.name,
@@ -128,6 +128,7 @@ export default function AttendancePage() {
         checkIn: rec?.checkIn || '—',
         checkOut: rec?.checkOut || '—',
         status,
+        isLate,
         hoursWorked: rec?.hoursWorked || 0,
         breakStart: rec?.breakStart || '',
         breakEnd: rec?.breakEnd || '',
@@ -137,8 +138,8 @@ export default function AttendancePage() {
     });
   }, [staffList, filterDate]);
 
-  const presentCount = dayRecords.filter((r) => r.status === 'Present' || r.status === 'Late').length;
-  const lateCount = dayRecords.filter((r) => r.status === 'Late').length;
+  const presentCount = dayRecords.filter((r) => r.status === 'Present').length;
+  const lateCount = dayRecords.filter((r) => r.isLate).length;
   const absentCount = dayRecords.filter((r) => r.status === 'Absent' || r.status === 'No record').length;
   const onBreakCount = dayRecords.filter((r) => r.isOnBreak).length;
   const totalBreakMinutes = dayRecords.reduce((sum, r) => sum + (r.breakMinutes || 0), 0);
