@@ -11,6 +11,7 @@ import { useDB } from '../lib/store';
 import { useAuth } from '../lib/auth';
 import {
   punchAttendance,
+  isLateCheckIn,
   type PunchType,
   HOSPITAL_LOCATION, distanceMeters, isAtHospital, localDate,
 } from '../lib/attendance';
@@ -114,6 +115,11 @@ export default function AttendancePage() {
   const dayRecords = useMemo(() => {
     return staffList.map((s) => {
       const rec = (s.attendance || []).find((a) => a.date === filterDate);
+      const rawStatus = rec?.status || (rec ? 'Present' : 'No record');
+      const status =
+        rec?.checkIn && rawStatus === 'Present' && isLateCheckIn(rec.checkIn, s.shift, s.shiftSchedule, filterDate)
+          ? 'Late'
+          : rawStatus;
       return {
         id: s.id,
         name: s.name,
@@ -121,7 +127,7 @@ export default function AttendancePage() {
         shift: s.shift,
         checkIn: rec?.checkIn || '—',
         checkOut: rec?.checkOut || '—',
-        status: rec?.status || (rec ? 'Present' : 'No record'),
+        status,
         hoursWorked: rec?.hoursWorked || 0,
         breakStart: rec?.breakStart || '',
         breakEnd: rec?.breakEnd || '',

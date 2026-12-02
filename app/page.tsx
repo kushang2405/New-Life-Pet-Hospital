@@ -31,8 +31,12 @@ export default function DashboardPage() {
   const isStaff = user?.role === 'Staff';
 
   useEffect(() => {
-    if (isStaff) router.replace('/attendance');
-  }, [isStaff, router]);
+    if (!loading && !user) {
+      router.replace('/login');
+    } else if (isStaff) {
+      router.replace('/attendance');
+    }
+  }, [loading, user, isStaff, router]);
 
   const stats = useMemo(() => {
     if (!db) return null;
@@ -52,15 +56,21 @@ export default function DashboardPage() {
     };
   }, [db, t]);
 
-  if (loading || !db || !stats || isStaff) {
+  if (!loading && !user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-canvas">
+        <div className="text-sm text-ink/50">Redirecting to sign in...</div>
+      </div>
+    );
+  }
+
+  if (loading || !db || !stats || isStaff || !user) {
     return (
       <Shell title="Dashboard">
         <div className="text-sm text-ink/50">Loading clinic data…</div>
       </Shell>
     );
   }
-
-  if (!user) return null;
 
   const petName = (id: string) => db.pets.find((p) => p.id === id)?.name ?? 'Unknown';
   const ownerName = (id: string) => db.owners.find((o) => o.id === id)?.name ?? 'Unknown';

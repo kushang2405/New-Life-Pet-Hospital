@@ -63,3 +63,60 @@ export function decideLeaveRequest(staffId: string, leaveId: string, decision: '
     body: JSON.stringify({ decision }),
   });
 }
+
+function parseTimeToMinutes(raw: string, meridiem?: string): number | null {
+  const parts = raw.split(':');
+  let h = parseInt(parts[0], 10);
+  const m = parts[1] ? parseInt(parts[1], 10) : 0;
+  if (Number.isNaN(h) || Number.isNaN(m) || m < 0 || m > 59) return null;
+  if (meridiem) {
+    const ampm = meridiem.toUpperCase();
+    if (h < 1 || h > 12) return null;
+    if (ampm === 'PM' && h !== 12) h += 12;
+    if (ampm === 'AM' && h === 12) h = 0;
+  } else if (h < 0 || h > 23) {
+    return null;
+  }
+  return h * 60 + m;
+}
+
+export function isLateCheckIn(
+  checkIn?: string,
+  shift?: string,
+  shiftSchedule?: Staff['shiftSchedule'],
+  date?: string,
+): boolean {
+  if (!checkIn) return false;
+  const checkMatch = checkIn.match(/(\d{1,2}):(\d{2})/);
+  if (!checkMatch) return false;
+  const checkMins = parseTimeToMinutes(`${checkMatch[1]}:${checkMatch[2]}`);
+  if (checkMins === null) return false;
+
+  const timePattern = /(\d{1,2})(?::(\d{2}))?\s*(AM|PM)\b|(\d{1,2}):(\d{2})/i;
+  let shiftStartMins: number | null = null;
+
+  if (Array.isArray(shiftSchedule) && shiftSchedule.length > 0 && date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    const [y, mo, d] = date.split('-').map(Number);
+    const dayName = new Date(y, mo - 1, d).toLocaleDateString('en-US', { weekday: 'long' });
+    const sched = shiftSchedule.find((entry) => entry.day === dayName && entry.startTime);
+    if (sched?.startTime) {
+      const m = String(sched.startTime).match(timePattern);
+      if (m) {
+        shiftStartMins = m[4]
+          ? parseTimeToMinutes(`${m[4]}:${m[5]}`)
+          : parseTimeToMinutes(`${m[1]}:${m[2] || '00'}`, m[3]);
+      }
+    }
+  }
+
+  if (shiftStartMins === null && shift) {
+    const m = shift.trim().match(timePattern);
+    if (m) {
+      shiftStartMins = m[4]
+        ? parseTimeToMinutes(`${m[4]}:${m[5]}`)
+        : parseTimeToMinutes(`${m[1]}:${m[2] || '00'}`, m[3]);
+    }
+  }
+
+  return shiftStartMins !== null && checkMins > shiftStartMins;
+}

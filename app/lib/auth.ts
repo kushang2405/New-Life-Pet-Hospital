@@ -25,9 +25,19 @@ const API_BASE =
     ? (window as unknown as { __API_BASE__?: string }).__API_BASE__ || process.env.NEXT_PUBLIC_API_BASE_URL || '/api'
     : process.env.NEXT_PUBLIC_API_BASE_URL || '/api';
 
-function getToken(): string | null {
+export function getToken(): string | null {
   if (typeof window === 'undefined') return null;
   return window.localStorage.getItem(TOKEN_KEY);
+}
+
+let redirectingToLogin = false;
+
+export function handleUnauthorized() {
+  logout();
+  if (typeof window !== 'undefined' && window.location.pathname !== '/login' && !redirectingToLogin) {
+    redirectingToLogin = true;
+    window.location.replace('/login');
+  }
 }
 
 function getStoredUser(): User | null {
@@ -54,6 +64,9 @@ export async function authFetch(path: string, options?: RequestInit): Promise<an
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
+    if (res.status === 401 && path !== '/auth/login' && body?.error !== 'INVALID_CREDENTIALS') {
+      handleUnauthorized();
+    }
     throw new Error(body.message || `Request failed (${res.status})`);
   }
   return res.json();
@@ -137,18 +150,21 @@ export function useAuth(): { user: User | null; loading: boolean } {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const token = getToken();
     const stored = getStoredUser();
-    if (stored) {
+    if (token && stored) {
       setUser(stored);
       refreshUser()
         .then((fresh) => {
-          if (fresh) setUser(fresh);
+          setUser(fresh);
         })
         .catch(() => {
           setUser(null);
         })
         .finally(() => setLoading(false));
     } else {
+      if (stored || token) logout();
+      setUser(null);
       setLoading(false);
     }
   }, []);

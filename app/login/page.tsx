@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { PawPrint, Lock, Mail, Eye, EyeOff, ArrowRight, Shield, User as UserIcon, KeyRound, ArrowLeft } from 'lucide-react';
-import { login, getUser, requestPasswordReset, confirmPasswordReset } from '../lib/auth';
+import { login, logout, getToken, getUser, refreshUser, requestPasswordReset, confirmPasswordReset } from '../lib/auth';
 import { Field, Input } from '../components/ui';
 import { useSettings } from '../lib/settings';
 
@@ -50,9 +50,14 @@ export default function LoginPage() {
       setMode('reset-confirm');
       return;
     }
-    const u = getUser();
-    if (u) {
-      router.replace(u.role === 'Staff' ? '/attendance' : '/');
+    if (getToken() && getUser()) {
+      refreshUser().then((fresh) => {
+        if (fresh) {
+          router.replace(fresh.role === 'Staff' ? '/attendance' : '/');
+        }
+      });
+    } else {
+      logout();
     }
   }, [router]);
 

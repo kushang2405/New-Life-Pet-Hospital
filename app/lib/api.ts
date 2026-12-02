@@ -6,6 +6,7 @@
 
 import type { SavedReport } from './report-types';
 import type { CertificateSummary } from './certificate-templates';
+import { getToken, handleUnauthorized } from './auth';
 
 export const API_BASE =
   typeof window !== 'undefined'
@@ -1159,7 +1160,7 @@ export const newId = (p: string) => `${p}_${Math.random().toString(36).slice(2, 
 export const today = todayISO;
 
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
-  const token = typeof window !== 'undefined' ? window.localStorage.getItem('petcare-pro-token') : null;
+  const token = getToken();
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: {
@@ -1175,6 +1176,9 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
     try {
       body = JSON.parse(text);
     } catch {}
+    if (res.status === 401 && body?.error !== 'INVALID_CREDENTIALS') {
+      handleUnauthorized();
+    }
     throw new Error(body.message || body.error || (text && text.length < 200 ? text : `Request failed (${res.status})`));
   }
   return res.json();

@@ -21,6 +21,46 @@ const minutesOf = (time) => {
   return h * 60 + m;
 };
 
+function parseTimeToMinutes(raw, meridiem) {
+  const parts = raw.split(':');
+  let h = parseInt(parts[0], 10);
+  const m = parts[1] ? parseInt(parts[1], 10) : 0;
+  if (Number.isNaN(h) || Number.isNaN(m) || m < 0 || m > 59) return null;
+  if (meridiem) {
+    const ampm = meridiem.toUpperCase();
+    if (h < 1 || h > 12) return null;
+    if (ampm === 'PM' && h !== 12) h += 12;
+    if (ampm === 'AM' && h === 12) h = 0;
+  } else if (h < 0 || h > 23) {
+    return null;
+  }
+  return h * 60 + m;
+}
+
+function getShiftStartMinutes(staff, targetDate) {
+  const timePattern = /(\d{1,2})(?::(\d{2}))?\s*(AM|PM)\b|(\d{1,2}):(\d{2})/i;
+  if (Array.isArray(staff?.shiftSchedule) && staff.shiftSchedule.length > 0 && DATE_RE.test(targetDate || '')) {
+    const [y, mo, d] = targetDate.split('-').map(Number);
+    const dayName = new Date(y, mo - 1, d).toLocaleDateString('en-US', { weekday: 'long' });
+    const sched = staff.shiftSchedule.find((entry) => entry.day === dayName && entry.startTime);
+    if (sched?.startTime) {
+      const m = String(sched.startTime).match(timePattern);
+      if (m) {
+        const mins = m[4] ? parseTimeToMinutes(`${m[4]}:${m[5]}`) : parseTimeToMinutes(`${m[1]}:${m[2] || '00'}`, m[3]);
+        if (mins !== null) return mins;
+      }
+    }
+  }
+
+  const shiftStr = String(staff?.shift || '').trim();
+  if (!shiftStr) return null;
+  const match = shiftStr.match(timePattern);
+  if (!match) return null;
+  return match[4]
+    ? parseTimeToMinutes(`${match[4]}:${match[5]}`)
+    : parseTimeToMinutes(`${match[1]}:${match[2] || '00'}`, match[3]);
+}
+
 const punch = asyncHandler(async (req, res) => {
   const { type, date, time, latitude, longitude } = req.body;
   if (!['in', 'out', 'break_start', 'break_end'].includes(type)) {
@@ -66,9 +106,11 @@ const punch = asyncHandler(async (req, res) => {
     if (record?.checkIn) {
       return res.status(409).json({ error: 'ALREADY_PUNCHED_IN', message: 'You have already punched in today.' });
     }
+    const shiftStartMins = getShiftStartMinutes(staff, targetDate);
+    const punchStatus = shiftStartMins !== null && minutesOf(targetTime) > shiftStartMins ? 'Late' : 'Present';
     if (record) {
       record.checkIn = targetTime;
-      record.status = 'Present';
+      record.status = punchStatus;
       record.breakStart = '';
       record.breakEnd = '';
       record.breakMinutes = 0;
@@ -78,7 +120,7 @@ const punch = asyncHandler(async (req, res) => {
         date: targetDate,
         checkIn: targetTime,
         checkOut: '',
-        status: 'Present',
+        status: punchStatus,
         hoursWorked: 0,
         breakStart: '',
         breakEnd: '',
