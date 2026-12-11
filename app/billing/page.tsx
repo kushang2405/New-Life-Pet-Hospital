@@ -7,6 +7,7 @@ import {
   Tag, Building2, Percent, X, Pill, Search, Syringe,
 } from 'lucide-react';
 import Shell from '../components/Shell';
+import { Pagination, paginate } from '../components/list-controls';
 import { Card, Badge, Button, StatCard, EmptyState, Modal, Field, Input, Select, NumberInput, DateInput, Textarea } from '../components/ui';
 import { useDB, type Invoice, type Expense, type InvoiceItem, type Payment, type MedStock, type Batch, type PharmacySale, type SaleItem, newId } from '../lib/store';
 import {
@@ -301,6 +302,7 @@ export default function BillingPage() {
   const fmtDate = (iso: string) => formatDate(iso, settings);
   const [tab, setTab] = useState<Tab>('invoices');
   const [docFilter, setDocFilter] = useState<DocFilter>('all');
+  const [invPage, setInvPage] = useState(1);
 
   // Invoice modal state
   const [invModal, setInvModal] = useState(false);
@@ -409,6 +411,7 @@ export default function BillingPage() {
     nextDocNumber(docPrefix(docType), db?.invoices ?? [], 1044, 4);
 
   const filteredInvoices = invoices.filter((i) => docFilter === 'all' || i.docType === docFilter);
+  const pagedInvoices = paginate(filteredInvoices, invPage, 10);
 
   const invoiceStats = useMemo(() => {
     let revenue = 0, collected = 0, outstanding = 0, overdue = 0;
@@ -939,7 +942,7 @@ export default function BillingPage() {
               {(['all', 'Invoice', 'Estimate', 'Credit Note'] as DocFilter[]).map((f) => (
                 <button
                   key={f}
-                  onClick={() => setDocFilter(f)}
+                  onClick={() => { setDocFilter(f); setInvPage(1); }}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${docFilter === f ? 'bg-white text-ink shadow-sm' : 'text-ink/50 hover:text-ink'}`}
                 >
                   {f === 'all' ? 'All' : f === 'Credit Note' ? 'Credit Notes' : f + 's'}
@@ -959,10 +962,11 @@ export default function BillingPage() {
           {filteredInvoices.length === 0 ? (
             <Card><EmptyState icon={Receipt} title="No documents yet" hint="Create an invoice or estimate to get started" /></Card>
           ) : (
+            <>
             <Card className="overflow-hidden">
               {/* Mobile Cards View (< md) */}
               <div className="md:hidden divide-y divide-line">
-                {filteredInvoices.map((i) => {
+                {pagedInvoices.rows.map((i) => {
                   const t = invoiceTotals(i);
                   return (
                     <div key={i.id} className="p-4 space-y-3">
@@ -1047,7 +1051,7 @@ export default function BillingPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
-                    {filteredInvoices.map((i) => {
+                    {pagedInvoices.rows.map((i) => {
                       const t = invoiceTotals(i);
                       return (
                         <tr key={i.id} className="hover:bg-canvas/60 group">
@@ -1101,6 +1105,8 @@ export default function BillingPage() {
                 </table>
               </div>
             </Card>
+            <Pagination page={pagedInvoices.page} totalPages={pagedInvoices.totalPages} total={pagedInvoices.total} onPage={setInvPage} />
+            </>
           )}
         </>
       )}
