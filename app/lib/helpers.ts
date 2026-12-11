@@ -206,6 +206,8 @@ export type InvoiceTotals = {
   dripperCharge: number;
   injectionCharge: number;
   surgeryCharge: number;
+  certificateCharge: number;
+  hostelingCharge: number;
   subtotal: number;
   itemDiscount: number;
   invoiceDiscount: number;
@@ -239,7 +241,11 @@ export function invoiceTotals(inv: Invoice): InvoiceTotals {
   const dripperCharge = round2(num(inv.dripperCharge));
   const injectionCharge = round2(num(inv.injectionCharge));
   const surgeryCharge = round2(num(inv.surgeryCharge));
-  const subtotal = round2(itemsSubtotal + consultantCharge + fileCharge + dripperCharge + injectionCharge + surgeryCharge);
+  const certificateCharge = round2(num(inv.certificateCharge));
+  const hostelingCharge = round2(num(inv.hostelingCharge));
+  const subtotal = round2(
+    itemsSubtotal + consultantCharge + fileCharge + dripperCharge + injectionCharge + surgeryCharge + certificateCharge + hostelingCharge,
+  );
 
   const itemDiscount = round2(
     items.reduce(
@@ -299,6 +305,8 @@ export function invoiceTotals(inv: Invoice): InvoiceTotals {
     dripperCharge,
     injectionCharge,
     surgeryCharge,
+    certificateCharge,
+    hostelingCharge,
     subtotal,
     itemDiscount,
     invoiceDiscount,

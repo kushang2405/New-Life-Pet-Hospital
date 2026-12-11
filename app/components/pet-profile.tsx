@@ -26,7 +26,9 @@ const invTotal = (i: Invoice) =>
       (i.fileCharge || 0) +
       (i.dripperCharge || 0) +
       (i.injectionCharge || 0) +
-      (i.surgeryCharge || 0);
+      (i.surgeryCharge || 0) +
+      (i.certificateCharge || 0) +
+      (i.hostelingCharge || 0);
 
 type ProfileProps = {
   pet: Pet;

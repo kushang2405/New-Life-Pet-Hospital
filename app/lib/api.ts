@@ -473,6 +473,8 @@ export type Invoice = {
   dripperCharge?: number;
   injectionCharge?: number;
   surgeryCharge?: number;
+  certificateCharge?: number;
+  hostelingCharge?: number;
   discount: number;
   discountType: 'Fixed' | 'Percent' | '';
   coupon: CouponLine[];

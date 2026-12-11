@@ -17,7 +17,9 @@ const invTotal = (i: any) =>
       (i.fileCharge || 0) +
       (i.dripperCharge || 0) +
       (i.injectionCharge || 0) +
-      (i.surgeryCharge || 0);
+      (i.surgeryCharge || 0) +
+      (i.certificateCharge || 0) +
+      (i.hostelingCharge || 0);
 
 export function computeBI(db: DB, todays: any[]) {
   const t = new Date().toISOString().slice(0, 10);
