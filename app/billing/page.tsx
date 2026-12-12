@@ -535,17 +535,6 @@ export default function BillingPage() {
     if (!invForm.ownerId) errs.owner = 'Select the client this document belongs to.';
 
     const validLines = items.filter((it) => it.description.trim());
-    const hasCharges =
-      num(invForm.consultantCharge) > 0 ||
-      num(invForm.fileCharge) > 0 ||
-      num(invForm.dripperCharge) > 0 ||
-      num(invForm.injectionCharge) > 0 ||
-      num(invForm.surgeryCharge) > 0 ||
-      num(invForm.certificateCharge) > 0 ||
-      num(invForm.hostelingCharge) > 0;
-    if (validLines.length === 0 && !hasCharges) {
-      errs.items = 'Add at least one item (medicine, report, or vaccine) or enter a clinic charge.';
-    }
     if (items.some((it) => it.itemType === 'report' && !it.description.trim())) {
       errs.items = 'Please select a report name for every report line item.';
     }
