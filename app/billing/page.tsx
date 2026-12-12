@@ -546,10 +546,6 @@ export default function BillingPage() {
     if (validLines.length === 0 && !hasCharges) {
       errs.items = 'Add at least one item (medicine, report, or vaccine) or enter a clinic charge.';
     }
-    // Check if any medication item has qty <= 0 or empty description (only if that line was started)
-    if (items.some((it) => (it.itemType === 'medicine' || it.category === 'Medication') && !it.description.trim() && (items.length > 1 || !hasCharges))) {
-      errs.items = 'Please select a medicine for every medicine line item.';
-    }
     if (items.some((it) => it.itemType === 'report' && !it.description.trim())) {
       errs.items = 'Please select a report name for every report line item.';
     }
